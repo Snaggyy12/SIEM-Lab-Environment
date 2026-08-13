@@ -68,4 +68,11 @@ About the screenshot
 
 After the Wazuh installation is finished we then have to identify the machines IP to use it in our browser to provide us with the login page. Once the credentials have been used and have gained access we are then able to move on to the next step.
 
+<img width="1018" height="760" alt="image" src="https://github.com/user-attachments/assets/b19d2b4d-70fc-4ccd-893a-8ea6816027a2" />
+
+<img width="972" height="682" alt="image" src="https://github.com/user-attachments/assets/17b462f4-0aa2-4b5f-a4e9-ac61841575b2" />
+https://github.com/swiftonsecurity/sysmon-config 
+
+
+
 
