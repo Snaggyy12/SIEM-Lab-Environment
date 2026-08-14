@@ -73,6 +73,8 @@ After the Wazuh installation is finished we then have to identify the machines I
 <img width="972" height="682" alt="image" src="https://github.com/user-attachments/assets/17b462f4-0aa2-4b5f-a4e9-ac61841575b2" />
 https://github.com/swiftonsecurity/sysmon-config 
 
+<img width="647" height="272" alt="image" src="https://github.com/user-attachments/assets/94a35c62-2754-4143-bee2-c00bdac7efc1" />
 
+<img width="757" height="537" alt="image" src="https://github.com/user-attachments/assets/8de2bc05-fb8b-425d-aaa1-f384122753a9" />
 
 
