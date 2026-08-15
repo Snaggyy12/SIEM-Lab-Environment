@@ -1,68 +1,134 @@
 # SIEM Lab Environment
 
-A hands-on Wazuh-based Security Information and Event Management (SIEM) lab environment for learning SOC operations. This lab simulates real-world security monitoring by ingesting attack logs from Kali Linux, tuning detection rules to reduce false positives, and practicing incident response.
+A hands-on Wazuh-based SIEM lab for learning SOC operations — built to practice log analysis, detection engineering, alert investigation, and incident documentation, not to build a large network for its own sake.
 
 ## Objective
 
-Build practical SOC skills by:
-- Deploying Wazuh as a centralized SIEM platform
-- Generating realistic security events and attack traffic
-- Tuning detection rules to distinguish true positives from false positives
-- Implementing proper logging and alerting workflows
+Most of the time in this lab is spent **inside the SIEM**, not building infrastructure. The goal is to get comfortable with:
+
+- Searching and pivoting through logs
+- Reading raw Windows Event and Sysmon data
+- Writing and tuning Wazuh detection rules
+- Investigating alerts and building timelines
+- Telling true positives from false positives
+- Mapping detections to MITRE ATT&CK
+- Writing short, clear incident reports
 
 ## Lab Architecture
 
+
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     Monitoring Network                       │
-├─────────────────────────────────────────────────────────────┤
-│                                                               │
-│  ┌──────────────────┐         ┌──────────────────┐           │
-│  │   Wazuh Server   │◄────┐   │  Kali Linux      │           │
-│  │  (Manager)       │     └───┤  (Attacker)      │           │
-│  │  - Parser        │         │  - Attack Tools  │           │
-│  │  - Decoder       │         │  - Log Gen       │           │
-│  │  - Rules         │         └──────────────────┘           │
-│  │  - Alerts        │                                         │
-│  └──────────────────┘         ┌──────────────────┐           │
-│         ▲                     │  Windows Server  │           │
-│         │                     │  (AD + Target)   │           │
-│         └─────────────────────┤  - Event Logs    │           │
-│                               │  - Sysmon        │           │
-│                               └──────────────────┘           │
-│                                                               │
-│                    ┌──────────────────┐                      │
-│                    │  Ubuntu/Linux    │                      │
-│                    │  (Target Host)   │                      │
-│                    │  - Syslog        │                      │
-│                    │  - Auditd        │                      │
-│                    └──────────────────┘                      │
-│                                                               │
-└─────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────┐
+│ Ubuntu VM (Wazuh-Manager) │
+│ Wazuh Manager + Indexer + Dashboard │
+│ (native install via wazuh-install.sh) │
+└──────────────────────┬──────────────────────────┘
+│ agent traffic (bridged network)
+▼
+┌─────────────────┐
+│ Windows VM │
+│ - Sysmon │
+│ - Wazuh Agent │
+└─────────────────┘
 ```
+Both VMs run on a **Bridged** network adapter so they can reach each other directly and still access the internet.
 
-## Recommended VM Configuration
+### What's in scope
 
-### Minimum Setup (3 VMs)
-1. **Wazuh Manager** (Ubuntu/CentOS, 4GB RAM, 2 vCPU)
-   - Central SIEM server
-   - Receives and processes all logs
-   - Generates alerts
+- Wazuh Manager, Indexer, and Dashboard — native install on Ubuntu
+- One Windows VM with Sysmon (SwiftOnSecurity config) + Wazuh agent
+- [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team) to simulate attacker behaviour safely and repeatably
+- Optional Linux/Nginx container as a second log source
 
-This repo documents my hands-on Wazuh SIEM lab.
+### What's explicitly out of scope (for now)
 
-## Recent progress — Wazuh install on the Ubuntu Manager VM
+- Permanent Kali VM
+- Active Directory at the start
+- Multiple SIEM platforms running at once
+- Large network infrastructure
+- Complex, multi-stage attack chains
 
-What I did
-- Set up the Ubuntu VM with a graphical UI.
-- Downloaded and ran the Wazuh installer on the manager VM.
-- Watched the installer output shown in the screenshot (installer running in the Wazuh-Manager user session).
+## Detection Scenarios
 
-About the screenshot
-- The installer checks OS compatibility and prints a warning that the current system may not exactly match Wazuh's recommended distributions — informational, but worth watching for errors.
-- The installer installs dependencies, adds the Wazuh repository, and generates configuration files.
-- Multiple TLS certificates are created (root, admin, indexer, filebeat, dashboard), and the installer bundles keys/certs/passwords into `wazuh-install-files.tar`.
-- The installer then starts the Wazuh indexer installation, proceeds to install the Wazuh manager, and provides the credentials needed to log in to the Wazuh web interface and access the dashboard.
+1. Multiple failed logins — ✅ complete
+2. Suspicious PowerShell — in progress
+3. Encoded PowerShell
+4. New Windows service
+5. User added to local administrators
+6. Windows event logs cleared
+
+### Workflow per scenario
+
+1. Generate or replay the activity
+2. Find the raw events in Wazuh
+3. Identify the important fields
+4. Create/confirm a detection rule
+5. Trigger the alert
+6. Investigate related activity
+7. Record whether it's malicious or benign
+8. Add a false-positive example
+9. Tune the rule
+10. Document the final result
+
+## Repository Structure
+
+SIEM-Lab-Environment/
+├── README.md
+├── detections/
+├── investigations/
+│ └── case-001/
+│ ├── summary.txt
+│ ├── detection.txt
+│ ├── queries.txt
+│ ├── timeline.txt
+│ ├── false-positives.txt
+│ └── screenshots/
+├── queries/
+├── runbooks/
+└── screenshots/
+
+## Progress Log
+
+### Wazuh install on the Ubuntu Manager VM
+
+- Set up the Ubuntu VM with a graphical (XFCE) UI.
+- Ran the official `wazuh-install.sh -a` installer on the manager VM.
+- Installer checked OS compatibility, flagged that the current system wasn't on Wazuh's officially recommended distro list (informational, not blocking).
+- Installer installed dependencies, added the Wazuh repository, generated config files, and created the TLS certificates (root, admin, indexer, filebeat, dashboard), bundling them into `wazuh-install-files.tar`.
+- Indexer and manager installed, and the installer printed dashboard login credentials at the end.
+- Identified the VM's IP and logged into the dashboard via browser.
+- Installed Sysmon on the Windows VM using the [SwiftOnSecurity config](https://github.com/swiftonsecurity/sysmon-config).
+
+### First test — failed logins
+
+- Locked the Windows VM and deliberately failed the login password at least 10 times.
+- Checked the Wazuh dashboard's Discover view and confirmed the failed logon attempts (Windows Event ID 4625) were captured and matched to rule ID 60122.
+- Documented the raw event fields (`targetUserName`, `status: 0xc000006d`, `ipAddress`) as part of case-001.
+
+## Getting Started
+
+- [x] Install Wazuh (native install) on Ubuntu VM
+- [x] Build Windows VM
+- [x] Install Sysmon on the Windows VM (SwiftOnSecurity config)
+- [x] Set both VMs to Bridged networking so they can reach each other
+- [x] Install Wazuh agent on the Windows VM, confirm events flowing
+- [x] Scenario 1 — multiple failed logins
+- [ ] Install Atomic Red Team on the Windows VM
+- [ ] Work through remaining detection scenarios end-to-end
+- [ ] Build out `investigations/` case folders as scenarios are completed
+- [ ] Write runbooks for repeatable investigation steps
+
+## Optional Second Phase
+
+Once the Wazuh lab is complete, run Splunk in Docker and recreate 2–3 of the same detections using SPL — to confirm the underlying telemetry and detection logic transfers between tools, not to rebuild the whole lab.
+
+## Resources & References
+
+- [Wazuh Official Docs](https://documentation.wazuh.com/)
+- [Atomic Red Team](https://github.com/redcanaryco/atomic-red-team)
+- [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+- [SwiftOnSecurity Sysmon Config](https://github.com/SwiftOnSecurity/sysmon-config)
+- [MITRE ATT&CK Framework](https://attack.mitre.org/)
 
 <img width="1145" height="696" alt="image" src="https://github.com/user-attachments/assets/b21d5d23-7f89-46fc-a224-868b3bef4424" />
 
@@ -83,10 +149,12 @@ https://github.com/swiftonsecurity/sysmon-config
 
 <img width="1151" height="423" alt="image" src="https://github.com/user-attachments/assets/360a7191-e80a-46f5-9791-4fce5a03b5d8" />
 
-**First Test**
-Now I am going to be testing if the Wazuh Manager picks up the login attempts by simply locking the windows VM account and failing the password attempts a couple times see if it registers back to the Wazuh Manager.
+### First test — failed logins
 
-After entering the wrong password credentials atleast 10 times we then go over to our Wazuh dashboard to see if it has detected anything on the discovery dashboard
+- Locked the Windows VM and deliberately failed the login password at least 10 times.
+- Checked the Wazuh dashboard's Discover view and confirmed the failed logon attempts (Windows Event ID 4625) were captured and matched to rule ID 60122.
+- Documented the raw event fields (`targetUserName`, `status: 0xc000006d`, `ipAddress`) as part of case-001.
+
 
 <img width="204" height="171" alt="image" src="https://github.com/user-attachments/assets/e88281a9-39da-408f-817c-b4d60f2a1331" />
 
