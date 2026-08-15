@@ -77,4 +77,21 @@ https://github.com/swiftonsecurity/sysmon-config
 
 <img width="757" height="537" alt="image" src="https://github.com/user-attachments/assets/8de2bc05-fb8b-425d-aaa1-f384122753a9" />
 
+<img width="526" height="218" alt="image" src="https://github.com/user-attachments/assets/406b3669-8e6f-44ac-aa6f-fde8bc320585" />
 
+<img width="1067" height="387" alt="image" src="https://github.com/user-attachments/assets/85160ef7-d037-49ac-b2f9-b9f88d58cccb" />
+
+<img width="1151" height="423" alt="image" src="https://github.com/user-attachments/assets/360a7191-e80a-46f5-9791-4fce5a03b5d8" />
+
+**First Test**
+Now I am going to be testing if the Wazuh Manager picks up the login attempts by simply locking the windows VM account and failing the password attempts a couple times see if it registers back to the Wazuh Manager.
+
+After entering the wrong password credentials atleast 10 times we then go over to our Wazuh dashboard to see if it has detected anything on the discovery dashboard
+
+<img width="204" height="171" alt="image" src="https://github.com/user-attachments/assets/e88281a9-39da-408f-817c-b4d60f2a1331" />
+
+<img width="577" height="31" alt="image" src="https://github.com/user-attachments/assets/f5187b6f-02d3-49c6-97ca-1ca01f69f105" />
+
+<img width="501" height="32" alt="image" src="https://github.com/user-attachments/assets/78584348-6c16-4df0-a18f-f995867970e5" />
+
+<img width="542" height="68" alt="image" src="https://github.com/user-attachments/assets/5f6ff77c-939d-43a6-af9f-271690bef517" />
